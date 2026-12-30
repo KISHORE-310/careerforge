@@ -167,7 +167,7 @@ function formatCompany(c: Awaited<ReturnType<typeof db.companies.list>>[number])
   return {
     id: c.id,
     name: c.name,
-    logo: "https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?w=100&auto=format&fit=crop&q=60",
+    logo: null,
     rating: c.rating,
     // Live count of this company's currently non-expired jobs rather than a
     // static column, so it can't go stale relative to the Job table.

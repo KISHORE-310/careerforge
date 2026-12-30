@@ -1,6 +1,7 @@
 import { Router, Request, Response } from "express";
 import { db } from "../../db/repositories";
 import { authenticateToken, AuthenticatedRequest } from "../auth";
+import { parseSalaryRange } from "../lib/data";
 
 export const skillsRouter = Router();
 
@@ -8,7 +9,27 @@ export const skillsRouter = Router();
 skillsRouter.get("/", authenticateToken, async (req: Request, res: Response) => {
   try {
     const userId = (req as AuthenticatedRequest).userId;
-    const skills = await db.skills.listByUser(userId);
+    const [skills, jobs] = await Promise.all([
+      db.skills.listByUser(userId),
+      db.jobs.list({ limit: 200 }),
+    ]);
+
+    // Derive real demand count and average salary per skill from persisted jobs
+    const skillStats = new Map<string, { jobCount: number; salaries: number[] }>();
+    for (const job of jobs) {
+      const reqSkills = Array.isArray(job.skillsRequired) ? job.skillsRequired : [];
+      const { min, max } = parseSalaryRange(job.salary);
+      const mid = min != null ? (max != null ? (min + max) / 2 : min) : null;
+
+      for (const rawSkill of reqSkills) {
+        if (typeof rawSkill !== "string" || !rawSkill.trim()) continue;
+        const key = rawSkill.trim().toLowerCase();
+        const entry = skillStats.get(key) || { jobCount: 0, salaries: [] };
+        entry.jobCount += 1;
+        if (mid != null) entry.salaries.push(mid);
+        skillStats.set(key, entry);
+      }
+    }
 
     const masteredCount = skills.filter((s) => s.proficiency >= 85).length;
     const totalCount = skills.length;
@@ -26,19 +47,28 @@ skillsRouter.get("/", authenticateToken, async (req: Request, res: Response) => 
 
     res.json({
       success: true,
-      skills: skills.map((s) => ({
-        id: s.id,
-        name: s.name,
-        category: s.category,
-        proficiency: s.proficiency,
-        status: s.status,
-        // Schema models skill provenance as a single `status` string
-        // ("verified" | "learning" | source label) rather than separate
-        // `verified` / `source` columns. Both keys are derived from it so the
-        // existing response shape is preserved.
-        verified: s.status === "verified",
-        source: s.status,
-      })),
+      skills: skills.map((s) => {
+        const stats = skillStats.get(s.name.trim().toLowerCase());
+        const market_demand = stats && stats.jobCount > 0
+          ? `${stats.jobCount} active role${stats.jobCount === 1 ? "" : "s"}`
+          : "Not in current catalog";
+        const avgSal = stats && stats.salaries.length > 0
+          ? Math.round(stats.salaries.reduce((a, b) => a + b, 0) / stats.salaries.length)
+          : null;
+        const salary_impact = avgSal != null ? `$${avgSal.toLocaleString("en-US")} avg` : "Not available";
+
+        return {
+          id: s.id,
+          name: s.name,
+          category: s.category,
+          proficiency: s.proficiency,
+          status: s.status,
+          verified: s.status === "verified",
+          source: s.status,
+          market_demand,
+          salary_impact,
+        };
+      }),
       market_readiness_score: marketReadiness,
       top_strengths: topStrengths.length > 0 ? topStrengths : ["Add skills to see top strengths"],
       primary_gaps: primaryGaps.length > 0 ? primaryGaps : ["All listed skills are currently proficient"],

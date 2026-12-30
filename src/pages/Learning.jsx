@@ -170,7 +170,8 @@ function Learning() {
 
                 <div className="pt-3 border-t border-stone-800/80 flex items-center justify-between">
                   <span className="text-xs text-stone-400 flex items-center gap-1">
-                    <Clock size={12} className="text-[#d4af37]" /> {mod.estimated_hours || 4} hrs total
+                    <Clock size={12} className="text-[#d4af37]" />{" "}
+                    {mod.estimated_hours != null ? `${mod.estimated_hours} hrs total` : (mod.duration || "Self-paced")}
                   </span>
 
                   <button

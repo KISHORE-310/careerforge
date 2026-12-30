@@ -80,15 +80,16 @@ function Skills() {
     const newSk = {
       name: newSkillName.trim(),
       category: newCategory,
-      proficiency: 50,
-      market_demand: "High",
-      salary_impact: "+$12k/yr",
+      proficiency: 0,
+      market_demand: "Not assessed",
+      salary_impact: "Not available",
     };
     const updated = [...skills, newSk];
     setSkills(updated);
     setNewSkillName("");
     try {
       await updateSkills(updated);
+      await fetchSkills();
     } catch (err) {
       console.error("Error adding new skill:", err);
     }

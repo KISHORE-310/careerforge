@@ -116,10 +116,11 @@ const handleInterviewMessageHandler = async (req: Request, res: Response) => {
     // used when unauthenticated) must belong to the caller before any
     // message is written to it -- otherwise any authenticated user could
     // write into another user's interview by supplying their session id.
+    let ownedSession: any = null;
     const hasPersistedSession = Boolean(userId && sessionId && !sessionId.startsWith("session_"));
     if (hasPersistedSession) {
-      const owned = await db.interviews.findById(sessionId, userId);
-      if (!owned) {
+      ownedSession = await db.interviews.findById(sessionId, userId);
+      if (!ownedSession) {
         return res.status(404).json({ success: false, message: "Interview session not found or unauthorized." });
       }
       await db.interviews.addMessage(sessionId, "user", sanitizeAiInput(userMsg, 4000));
@@ -132,8 +133,8 @@ const handleInterviewMessageHandler = async (req: Request, res: Response) => {
       : [];
 
     const aiResponse = await aiService.generateInterviewResponse({
-      role: role || "Senior Software Engineer",
-      track: track || "System Design",
+      role: ownedSession?.role || role || "Software Engineer",
+      track: ownedSession?.type || track || "System Design",
       difficulty: difficulty || "Medium",
       conversationHistory,
       latestUserMessage: userMsg,

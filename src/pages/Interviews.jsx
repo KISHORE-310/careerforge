@@ -23,6 +23,7 @@ import {
 } from "lucide-react";
 import {
   getInterviews,
+  getProfile,
   startInterview,
   respondInterview,
   completeInterview,
@@ -39,6 +40,8 @@ function Interviews() {
   const [activeSession, setActiveSession] = useState(null);
   const [selectedTrack, setSelectedTrack] = useState("System Design");
   const [targetCompany, setTargetCompany] = useState("");
+  const [targetRole, setTargetRole] = useState("");
+  const [startError, setStartError] = useState("");
   const [userAnswer, setUserAnswer] = useState("");
   const [loading, setLoading] = useState(false);
   const [evaluating, setEvaluating] = useState(false);
@@ -53,6 +56,12 @@ function Interviews() {
 
   useEffect(() => {
     fetchSessions();
+    getProfile()
+      .then((res) => {
+        const role = res?.profile?.target_role || res?.user?.target_role || "";
+        if (role) setTargetRole(role);
+      })
+      .catch(() => {});
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
       if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -142,24 +151,25 @@ function Interviews() {
 
   const handleStartInterview = async () => {
     setLoading(true);
+    setStartError("");
     setEvaluationReport(null);
+    const effectiveRole = targetRole.trim() || "Software Engineer";
     try {
       const res = await startInterview({
         track: selectedTrack,
         type: selectedTrack,
         company: targetCompany,
-        role: "Senior Full Stack Engineer",
+        role: effectiveRole,
       });
-      if (res && res.success) {
-        const initialText =
-          res.initial_message ||
-          res.message ||
-          `Welcome! I'll be your lead interviewer today for the ${selectedTrack} round at ${targetCompany}. Could you introduce your high-level approach?`;
-        
-        const sessionId = res.session_id || res.session?.id || `sess_${Date.now()}`;
+      if (res && res.success && (res.initial_message || res.message)) {
+        const initialText = res.initial_message || res.message;
+        const sessionId = res.session_id || res.session?.id;
+        if (!sessionId) {
+          throw new Error("Interview session could not be created.");
+        }
         const newSession = {
           id: sessionId,
-          role: res.role || "Senior Full Stack Engineer",
+          role: res.role || effectiveRole,
           track: res.track || selectedTrack,
           type: res.track || selectedTrack,
           company: targetCompany,
@@ -171,10 +181,7 @@ function Interviews() {
               timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
             },
           ],
-          suggested_starters: res.suggested_starters || [
-            "I architected an asynchronous event-driven system with Kafka and Redis caching.",
-            "In my previous role, I resolved a critical data inconsistency by introducing optimistic locking.",
-          ],
+          suggested_starters: Array.isArray(res.suggested_starters) ? res.suggested_starters : [],
         };
         setActiveSession(newSession);
         setSessions((prev) => [newSession, ...(Array.isArray(prev) ? prev : [])]);
@@ -182,9 +189,12 @@ function Interviews() {
         if (autoSpeak) {
           speakText(initialText);
         }
+      } else {
+        setStartError(res?.message || "Unable to start interview session.");
       }
     } catch (err) {
       console.error("Error starting interview:", err);
+      setStartError(err?.message || "Unable to start interview session.");
     } finally {
       setLoading(false);
     }
@@ -361,6 +371,12 @@ function Interviews() {
             </div>
 
             {/* Launch Config Banner */}
+            {startError && (
+              <div className="rounded-xl bg-rose-950/50 border border-rose-800 px-4 py-3 text-xs text-rose-200 flex items-center gap-2">
+                <AlertCircle size={15} className="text-rose-400 shrink-0" />
+                <span>{startError}</span>
+              </div>
+            )}
             <div className="apple-liquid-glass rounded-2xl p-6 border border-[#d4af37]/30 shadow-2xl flex flex-col sm:flex-row sm:items-center justify-between gap-4">
               <div className="flex items-center gap-4">
                 <div className="w-12 h-12 rounded-xl bg-black/60 border border-[#d4af37]/40 flex items-center justify-center text-[#d4af37] shrink-0">
