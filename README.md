@@ -1,20 +1,20 @@
 # CareerForge AI
 
-CareerForge AI is an enterprise-grade platform for resume intelligence, ATS compatibility scoring, role-based skill gap evaluation, live tech job matching, technical interview simulation, and DSA coding preparation.
+CareerForge AI is a full-stack career toolkit MVP for resume feedback, job discovery, application tracking, learning progress, DSA practice, and AI-assisted interview preparation. Its scoring and market signals are advisory and depend on the available catalog and configured providers.
 
 ---
 
 ## Architecture & Technology Stack
 
-The platform is designed as a unified, high-throughput, full-stack TypeScript application:
+The active application is a full-stack TypeScript application:
 
-- **Backend Runtime**: Node.js 18+ with TypeScript and [Express](server.ts)
+- **Backend Runtime**: Node.js 20+ with TypeScript and [Express](server.ts)
 - **Frontend SPA**: React 19 + [Vite](vite.config.js) + Tailwind CSS v4 + Framer Motion + Lucide React + Recharts
 - **Database & ORM**: PostgreSQL 16 managed via [Prisma ORM](prisma/schema.prisma) with typed repository pattern abstractions
-- **AI Engine**: Google Gemini API via `@google/genai` (default: `gemini-2.5-flash`) for ATS resume parsing, career roadmaps, AI code reviews, and mock interview evaluation
-- **Testing**: [Vitest](vitest.config.ts) + Supertest (44 automated tests across 5 test suites)
+- **AI Engine**: Google Gemini API via `@google/genai` (default: `gemini-2.5-flash`) for resume parsing, code feedback, career coach responses, application documents, and mock interviews. These features require a working provider key; the roadmap is rules-based.
+- **Testing**: [Vitest](vitest.config.ts) + Supertest (50 automated tests across 5 test suites)
 - **Security & Hardening**:
-  - Strict JWT session tokens (HMAC-SHA256) authenticated exclusively by subject ID (`jwt.sub`)
+  - JWT access tokens validated against the user record and a session version; logout-all invalidates existing access and refresh tokens
   - Atomic refresh token rotation in database transactions (`prisma.$transaction`)
   - Bcrypt password hashing; data export explicitly scrubs `passwordHash`
   - Helmet security headers, CORS origin verification, and rate limiting
@@ -29,37 +29,38 @@ The platform is designed as a unified, high-throughput, full-stack TypeScript ap
 
 1. **ATS Resume Evaluation & Scoring**
    - High-throughput PDF text extraction and structured parsing.
-   - Mathematically grounded 96-point rubric evaluating contact metadata, professional summaries, education, work experience, projects, technical skills, and certifications.
-   - Actionable strengths, weaknesses, and structural recommendations.
+   - PDF text extraction with a local heuristic parser when Gemini is unavailable.
+   - Deterministic completeness rubric with actionable strengths, weaknesses, and structural recommendations. The rubric has not been validated against an external ATS benchmark.
 
 2. **Unified Job Matching Engine**
-   - Evaluates job listings against candidate skills, target role, and seniority level.
+   - Heuristic match scores compare stored job details with candidate skills and profile data.
+   - Seeded listings are catalog examples. Jooble ingestion is optional and must be configured and scheduled for live updates.
    - Anonymous visitors receive clear `"Sign in to calculate"` prompts without fabricated placeholder scores.
 
 3. **DSA Practice Tracker & AI Code Lab**
    - Curated problem sets across core interview patterns (Arrays & Two Pointers, Sliding Window, Monotonic Stack, Trees, Graphs, Dynamic Programming).
-   - In-browser AI code review assessing time/space complexities, edge cases, and code quality.
+   - Server-side Gemini code feedback discussing time/space complexity, edge cases, and code quality. It does not execute or test submitted code.
    - Persisted candidate progress and mastery velocity tracking.
 
 4. **Dynamic Career Roadmaps & Learning Hub**
-   - Generates 30/60/90-day execution roadmaps calibrated to candidate target roles and identified skill gaps.
-   - Modular learning units with knowledge checks, quiz evaluation, and milestone tracking.
+   - Generates rules-based roadmaps from candidate roles and saved skills.
+   - Seeded learning units with persisted lesson progress and server-graded assessments.
 
 5. **Application Pipeline & Funnel Tracking**
    - Kanban-style pipeline tracking across application stages (*Wishlist*, *Applied*, *Screening*, *Interview*, *Offer*, *Rejected*).
-   - Server-side skill alignment calculation and activity audit trails.
+   - Server-side skill alignment calculation and persisted status history.
 
 6. **Interactive AI Mock Interviews**
    - Real-time technical interview simulator with role-specific questions and follow-ups.
    - Post-session multi-dimensional evaluations (technical depth, communication, problem-solving).
 
 7. **Macro Market Intelligence**
-   - Real-time compensation percentiles across metros (SF Bay Area, NYC, US Remote) by seniority band.
-   - In-demand skill premium indices and hiring demand indicators.
+   - Catalog-derived top-paying skill signals based on stored job salary and skill fields.
+   - Market-wide trends, demand indices, and salary percentiles require an external data source and are not currently provided.
 
-8. **Privacy, Compliance & Data Portability**
-   - Full GDPR-compliant data export (`GET /api/settings/export`) scrubbed of credentials and password hashes.
-   - Account erasure and session revocation controls.
+8. **Data Portability and Account Controls**
+   - Authenticated JSON data export (`GET /api/settings/export`) omits password hashes.
+   - Account deletion and session revocation controls. Legal compliance depends on deployment, retention, and operational practices beyond this codebase.
 
 ---
 
@@ -94,7 +95,7 @@ careerforge/
 │   ├── components/           # UI components, error boundaries, and Recharts charts
 │   ├── hooks/                # Custom hooks (DSA progress, auth state)
 │   └── services/api.js       # Client API client with auth handling
-├── tests/                    # Automated test suites (44 tests)
+├── tests/                    # Automated test suites (53 tests)
 │   ├── auth-api.test.ts      # Session validation, demo token rejection tests
 │   ├── feature-routes.test.ts# Applications, DSA, Coach, Interviews API tests
 │   ├── resume-score.test.ts  # ATS scoring rubric validation
@@ -109,7 +110,7 @@ careerforge/
 ## Getting Started
 
 ### Prerequisites
-- **Node.js**: v18.0.0 or higher
+- **Node.js**: v20.0.0 or higher
 - **Docker**: Docker Desktop or Docker engine (for PostgreSQL)
 - **Google Gemini API Key**: [Google AI Studio](https://aistudio.google.com/) (platform operates in fallback mode if omitted)
 
@@ -126,7 +127,7 @@ Configure your variables in `.env`:
 ```env
 # Database & Authentication
 DATABASE_URL=postgresql://careerforge:careerforge@localhost:5432/careerforge
-JWT_SECRET=your_super_secret_jwt_key_here
+JWT_SECRET=replace-with-a-random-secret-of-at-least-32-bytes
 PORT=3000
 NODE_ENV=development
 
@@ -138,6 +139,8 @@ GEMINI_MODEL=gemini-2.5-flash
 JOOBLE_API_KEY=
 METRICS_TOKEN=internal_secret_metrics_token
 ```
+
+Generate a production secret with `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`. Local development can omit it, which creates a temporary process-only key and logs users out after a server restart.
 
 ### 2. Start PostgreSQL Database
 
@@ -172,10 +175,10 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 
 ## Testing & Quality Assurance
 
-The codebase includes comprehensive unit and integration test coverage:
+The repository contains unit and API route tests. These do not replace browser end-to-end, accessibility, live-provider, or production database tests.
 
 ```bash
-# Run the complete test suite (45 tests, 5 test suites)
+# Run the complete test suite (53 tests, 6 test suites)
 npm test
 
 # Run tests in watch mode during development
@@ -191,6 +194,8 @@ npm run build
 ---
 
 ## Production Build & Launch
+
+Read [the production release and recovery runbook](docs/PRODUCTION_RUNBOOK.md) before deploying. It covers secrets, database backup/restore, migration sequencing, health checks, and rollback constraints.
 
 ```bash
 # 1. Build frontend (Vite) + server bundle (esbuild)
@@ -241,7 +246,7 @@ curl -H "Authorization: Bearer $METRICS_TOKEN" http://localhost:3000/metrics
 | `POST` | `/api/interviews/:id/complete` | Conclude interview and compute evaluation report | Yes |
 | `GET` | `/api/roadmap` | Personalized 30/60/90-day career roadmap | Yes |
 | `GET` | `/api/learning` | Curated learning modules and practice quizzes | Yes |
-| `GET` | `/api/settings/export` | Export GDPR-compliant account archive (hashes scrubbed) | Yes |
+| `GET` | `/api/settings/export` | Export account data without password hashes | Yes |
 | `GET` | `/api/market` | Market trends, skill premiums & salary distributions | No |
 
 ---

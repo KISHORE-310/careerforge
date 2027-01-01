@@ -176,7 +176,12 @@ async function main() {
         { id: "l3", title: "Event-driven architecture patterns" },
         { id: "l4", title: "Multi-region replication strategies" },
       ],
-      quiz: null,
+      quiz: {
+        question: "Which CAP theorem trade-off describes a system that always responds, even during a network partition?",
+        options: ["Consistency", "Availability", "Partition tolerance", "Serializability"],
+        correct_answer: 1,
+        explanation: "Availability means every request receives a non-error response, even though it may not contain the latest data.",
+      },
     },
   ];
 

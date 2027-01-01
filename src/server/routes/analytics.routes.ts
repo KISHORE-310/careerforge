@@ -294,7 +294,7 @@ analyticsRouter.get(["/", "/dashboard", "/analytics", "/progress/analytics"], au
       })),
     });
   } catch (error: any) {
-    console.error("[Analytics Route Error]:", error);
+    console.error("[Analytics Route Error]", error?.name || "Error");
     res.status(500).json({ success: false, message: "Failed to retrieve analytics dashboard metrics." });
   }
 });

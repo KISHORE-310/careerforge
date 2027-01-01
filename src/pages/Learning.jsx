@@ -13,13 +13,13 @@ import {
   X,
   Check,
 } from "lucide-react";
-import { getLearning, updateLearningProgress } from "../services/api";
+import { getLearning, updateLearningProgress, submitLearningQuiz } from "../services/api";
 
 function Learning() {
   const [modules, setModules] = useState([]);
   const [selectedModule, setSelectedModule] = useState(null);
   const [quizAnswer, setQuizAnswer] = useState(null);
-  const [quizSubmitted, setQuizSubmitted] = useState(false);
+  const [quizResult, setQuizResult] = useState(null);
   const quiz = selectedModule?.quiz;
   const quizOptions = Array.isArray(quiz?.options) ? quiz.options : [];
 
@@ -177,7 +177,7 @@ function Learning() {
                   <button
                     onClick={() => {
                       setSelectedModule(mod);
-                      setQuizSubmitted(false);
+                      setQuizResult(null);
                       setQuizAnswer(null);
                     }}
                     className="px-3.5 py-1.5 rounded-lg bg-stone-900 hover:bg-[#d4af37] hover:text-black text-xs font-semibold text-stone-200 transition flex items-center gap-1"
@@ -240,12 +240,11 @@ function Learning() {
                 </div>
               )}
 
-              {quizSubmitted && quiz && (
-                <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-800 text-xs text-emerald-300 flex items-center gap-2">
-                  <CheckCircle2 size={16} />
+              {quizResult && (
+                <div className={`p-3 rounded-xl border text-xs flex items-center gap-2 ${quizResult.correct ? "bg-emerald-950/40 border-emerald-800 text-emerald-300" : "bg-amber-950/40 border-amber-800 text-amber-200"}`}>
+                  {quizResult.correct ? <CheckCircle2 size={16} /> : <HelpCircle size={16} />}
                   <span>
-                    {quiz.explanation ||
-                      (quizAnswer === quiz.correct_answer ? "Correct." : "Answer recorded.")}
+                    {quizResult.correct ? "Correct. " : "Not quite. "}{quizResult.explanation}
                   </span>
                 </div>
               )}
@@ -258,7 +257,15 @@ function Learning() {
                   Close
                 </button>
                 <button
-                  onClick={() => setQuizSubmitted(true)}
+                  onClick={async () => {
+                    if (quizAnswer === null || !quiz?.question) return;
+                    try {
+                      const result = await submitLearningQuiz(selectedModule.id, quizAnswer);
+                      if (result?.success) setQuizResult({ correct: result.correct, explanation: result.explanation });
+                    } catch (error) {
+                      console.error("Assessment submission failed:", error);
+                    }
+                  }}
                   disabled={quizAnswer === null || !quiz?.question}
                   className="px-4 py-2 rounded-xl bg-[#d4af37] text-black font-bold text-xs hover:bg-[#f5d77f] disabled:opacity-50"
                 >

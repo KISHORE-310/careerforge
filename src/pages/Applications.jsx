@@ -271,6 +271,7 @@ function Applications() {
                   <th className="p-3.5">Compensation</th>
                   <th className="p-3.5">Next Step</th>
                   <th className="p-3.5">Applied Date</th>
+                  <th className="p-3.5">Stage History</th>
                   <th className="p-3.5 text-right pr-5">Actions</th>
                 </tr>
               </thead>
@@ -298,6 +299,13 @@ function Applications() {
                     <td className="p-3.5 text-stone-300">{app.next_step || "—"}</td>
                     <td className="p-3.5 text-stone-400 font-mono text-[11px]">
                       {app.applied_date || "Recent"}
+                    </td>
+                    <td className="p-3.5 text-stone-400 text-[10px]">
+                      {(app.status_history || []).slice(-3).map((entry, index) => (
+                        <div key={`${entry.changed_at}-${index}`} className="whitespace-nowrap">
+                          <span className="text-stone-200">{entry.status}</span> · {new Date(entry.changed_at).toLocaleDateString()}
+                        </div>
+                      ))}
                     </td>
                     <td className="p-3.5 text-right pr-5">
                       <button

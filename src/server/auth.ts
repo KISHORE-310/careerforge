@@ -10,16 +10,17 @@ export interface AuthenticatedRequest extends Request {
   user?: any;
 }
 
-export function createToken(userId: string, email: string): string {
+export function createToken(userId: string, email: string, sessionVersion = 0): string {
   // Short-lived access tokens limit the impact of a stolen bearer token.
   return jwt.sign(
     {
       sub: userId,
       email,
+      sessionVersion,
       iat: Math.floor(Date.now() / 1000),
     },
     config.JWT_SECRET,
-    { expiresIn: "15m" }
+    { expiresIn: config.JWT_ACCESS_EXPIRES_IN }
   );
 }
 
@@ -43,7 +44,7 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
   const token = authHeader.replace("Bearer ", "").trim();
 
   try {
-    const decoded = jwt.verify(token, config.JWT_SECRET) as { sub: string; email?: string };
+    const decoded = jwt.verify(token, config.JWT_SECRET) as { sub: string; email?: string; sessionVersion?: number };
     if (!decoded || !decoded.sub) {
       return res.status(401).json({ success: false, message: "Invalid session token." });
     }
@@ -52,6 +53,10 @@ export async function authenticateToken(req: Request, res: Response, next: NextF
 
     if (!user) {
       return res.status(401).json({ success: false, message: "User account no longer exists." });
+    }
+
+    if (decoded.sessionVersion !== user.sessionVersion) {
+      return res.status(401).json({ success: false, message: "Session revoked. Please log in again.", code: "SESSION_REVOKED" });
     }
 
     (req as AuthenticatedRequest).userId = user.id;
@@ -79,10 +84,10 @@ export async function optionalAuth(req: Request, _res: Response, next: NextFunct
   if (authHeader && authHeader.startsWith("Bearer ")) {
     const token = authHeader.replace("Bearer ", "").trim();
     try {
-      const decoded = jwt.verify(token, config.JWT_SECRET) as { sub: string; email?: string };
+      const decoded = jwt.verify(token, config.JWT_SECRET) as { sub: string; email?: string; sessionVersion?: number };
       if (decoded && decoded.sub) {
         const user = await db.users.findById(decoded.sub);
-        if (user) {
+        if (user && decoded.sessionVersion === user.sessionVersion) {
           (req as AuthenticatedRequest).userId = user.id;
           (req as AuthenticatedRequest).userEmail = user.email;
           (req as AuthenticatedRequest).user = user;

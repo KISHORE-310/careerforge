@@ -150,6 +150,12 @@ export const db = {
         where: { id: userId },
       });
     },
+    async revokeAllSessions(userId: string) {
+      return prisma.$transaction(async (tx) => {
+        await tx.refreshToken.deleteMany({ where: { userId } });
+        return tx.user.update({ where: { id: userId }, data: { sessionVersion: { increment: 1 } } });
+      });
+    },
     async getFullExport(userId: string) {
       const user = await prisma.user.findUnique({
         where: { id: userId },
@@ -161,7 +167,7 @@ export const db = {
           },
           skills: true,
           applications: {
-            include: { job: true },
+            include: { job: true, statusHistory: { orderBy: { createdAt: "asc" } } },
           },
           interviews: {
             include: {
@@ -241,9 +247,6 @@ export const db = {
     },
     async revoke(tokenHash: string) {
       return prisma.refreshToken.deleteMany({ where: { tokenHash } });
-    },
-    async revokeAllForUser(userId: string) {
-      return prisma.refreshToken.deleteMany({ where: { userId } });
     },
     async removeExpired() {
       return prisma.refreshToken.deleteMany({ where: { expiresAt: { lte: new Date() } } });
@@ -529,7 +532,7 @@ export const db = {
       return prisma.application.findMany({
         where: { userId },
         orderBy: { appliedDate: "desc" },
-        include: { job: true },
+        include: { job: true, statusHistory: { orderBy: { createdAt: "asc" } } },
       });
     },
     async findById(id: string, userId: string) {
@@ -538,50 +541,51 @@ export const db = {
       });
     },
     async create(userId: string, data: any) {
-      // Schema alignment notes:
-      // - `contactPerson` is stored in the schema's `contacts` column.
-      // - `matchScore`, `coverLetter` and `history` have no column in
-      //   prisma/schema.prisma. They are no longer persisted here. The
-      //   status-change audit trail that `history` provided is already recorded
-      //   independently as AnalyticsEvent rows ("application_status_updated")
-      //   by applications.routes.ts, so no audit capability is lost.
-      return prisma.application.create({
-        data: {
-          userId,
-          jobId: data.jobId || null,
-          company: data.company,
-          role: data.role || data.title,
-          location: data.location || "",
-          salary: data.salary || "",
-          status: data.status || "applied",
-          nextStep: data.nextStep || "",
-          notes: data.notes || "",
-          contacts: data.contactPerson || data.contacts || "",
-          jobUrl: data.jobUrl || "",
-        },
+      const status = data.status || "applied";
+      return prisma.$transaction(async (tx) => {
+        const application = await tx.application.create({
+          data: {
+            userId,
+            jobId: data.jobId || null,
+            company: data.company,
+            role: data.role || data.title,
+            location: data.location || "",
+            salary: data.salary || "",
+            status,
+            nextStep: data.nextStep || "",
+            notes: data.notes || "",
+            contacts: data.contactPerson || data.contacts || "",
+            jobUrl: data.jobUrl || "",
+          },
+        });
+        const historyEntry = await tx.applicationStatusHistory.create({ data: { applicationId: application.id, userId, status } });
+        return { ...application, statusHistory: [historyEntry] };
       });
     },
     async update(id: string, userId: string, data: any) {
-      const existing = await prisma.application.findFirst({ where: { id, userId } });
-      if (!existing) return null;
-
-      // `history` and `coverLetter` have no column in the schema and are no
-      // longer written. Status transitions continue to be recorded as
-      // AnalyticsEvent rows by the route layer.
-      return prisma.application.update({
-        where: { id },
-        data: {
-          company: data.company !== undefined ? data.company : existing.company,
-          role: data.role !== undefined ? data.role : existing.role,
-          location: data.location !== undefined ? data.location : existing.location,
-          salary: data.salary !== undefined ? data.salary : existing.salary,
-          status: data.status !== undefined ? data.status : existing.status,
-          nextStep: data.nextStep !== undefined ? data.nextStep : existing.nextStep,
-          notes: data.notes !== undefined ? data.notes : existing.notes,
-          contacts: data.contactPerson !== undefined ? data.contactPerson : existing.contacts,
-          jobId: data.jobId !== undefined ? data.jobId : existing.jobId,
-        },
-        include: { job: true },
+      return prisma.$transaction(async (tx) => {
+        const existing = await tx.application.findFirst({ where: { id, userId } });
+        if (!existing) return null;
+        const updated = await tx.application.update({
+          where: { id },
+          data: {
+            company: data.company !== undefined ? data.company : existing.company,
+            role: data.role !== undefined ? data.role : existing.role,
+            location: data.location !== undefined ? data.location : existing.location,
+            salary: data.salary !== undefined ? data.salary : existing.salary,
+            status: data.status !== undefined ? data.status : existing.status,
+            nextStep: data.nextStep !== undefined ? data.nextStep : existing.nextStep,
+            notes: data.notes !== undefined ? data.notes : existing.notes,
+            contacts: data.contactPerson !== undefined ? data.contactPerson : existing.contacts,
+            jobId: data.jobId !== undefined ? data.jobId : existing.jobId,
+          },
+          include: { job: true, statusHistory: { orderBy: { createdAt: "asc" } } },
+        });
+        if (updated.status !== existing.status) {
+          const historyEntry = await tx.applicationStatusHistory.create({ data: { applicationId: id, userId, status: updated.status } });
+          updated.statusHistory.push(historyEntry);
+        }
+        return updated;
       });
     },
     async delete(id: string, userId: string) {
@@ -765,7 +769,7 @@ export const db = {
       userId: string,
       resourceId: string,
       progress: number,
-      options?: { completedLessonIds?: string[]; quizScore?: number }
+      options?: { completedLessonIds?: string[] }
     ) {
       const pct = Math.min(Math.max(Math.round(progress), 0), 100);
       const isCompleted = pct >= 100;
@@ -790,6 +794,13 @@ export const db = {
           completed: isCompleted,
           completedLessonIds: lessonIds,
         },
+      });
+    },
+    async recordQuizScore(userId: string, resourceId: string, quizScore: number) {
+      return prisma.learningProgress.upsert({
+        where: { userId_resourceId: { userId, resourceId } },
+        update: { quizScore },
+        create: { userId, resourceId, quizScore, completedLessonIds: [], progressPct: 0 },
       });
     },
   },

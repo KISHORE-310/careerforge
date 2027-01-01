@@ -1,6 +1,8 @@
 import { Router, Request, Response } from "express";
 import { db } from "../../db/repositories";
 import { authenticateToken, optionalAuth, AuthenticatedRequest } from "../auth";
+import { validateBody } from "../security";
+import { LearningQuizSubmitSchema } from "../schemas";
 
 export const learningRouter = Router();
 
@@ -60,7 +62,10 @@ learningRouter.get("/", optionalAuth, async (req: Request, res: Response) => {
         icon: null,
         modules: lessonsWithCompletion,
         lessons: lessonsWithCompletion,
-        quiz: r.quiz ?? null,
+        // Never send the answer key to the browser; grading is server-side.
+        quiz: r.quiz && typeof r.quiz === "object"
+          ? { question: (r.quiz as any).question, options: (r.quiz as any).options, explanation: (r.quiz as any).explanation }
+          : null,
         status: progress ? (progress.completed ? "completed" : "in_progress") : "not_started",
         progress: pct,
         progress_percent: pct,
@@ -71,8 +76,8 @@ learningRouter.get("/", optionalAuth, async (req: Request, res: Response) => {
 
     res.json({ success: true, count: formatted.length, resources: formatted });
   } catch (error: any) {
-    console.error("Learning list error:", error);
-    res.status(500).json({ success: false, message: "Failed to retrieve learning resources.", error: error?.message });
+    console.error("Learning list error", error?.name || "Error");
+    res.status(500).json({ success: false, message: "Failed to retrieve learning resources." });
   }
 });
 
@@ -80,7 +85,7 @@ learningRouter.get("/", optionalAuth, async (req: Request, res: Response) => {
 const updateProgressHandler = async (req: Request, res: Response) => {
   try {
     const userId = (req as AuthenticatedRequest).userId;
-    const { status, progress_percent, progress, quiz_score, completed_lesson_ids, completedLessonIds, lessons } = req.body;
+    const { completed_lesson_ids, completedLessonIds, lessons } = req.body;
     const resourceId = req.params.id;
 
     const resource = await db.learning.findById(resourceId);
@@ -88,34 +93,29 @@ const updateProgressHandler = async (req: Request, res: Response) => {
       return res.status(404).json({ success: false, message: "Learning resource not found." });
     }
 
-    let completedIds: string[] | undefined = undefined;
+    const resourceLessons = Array.isArray(resource.lessons) ? resource.lessons as Array<Record<string, unknown>> : [];
+    const validIds = new Set(resourceLessons.map((lesson, index) => String(lesson.id ?? index)));
+    let completedIds: string[] = [];
     if (Array.isArray(completed_lesson_ids || completedLessonIds)) {
-      completedIds = (completed_lesson_ids || completedLessonIds).map(String);
+      const submittedIds = (Array.isArray(completed_lesson_ids) ? completed_lesson_ids : completedLessonIds) as unknown[];
+      completedIds = Array.from(new Set<string>(submittedIds.map((id) => String(id))));
     } else if (Array.isArray(lessons)) {
-      completedIds = lessons
+      completedIds = [...new Set(lessons
         .filter((l: any) => Boolean(l.completed))
-        .map((l: any, idx: number) => String(l.id ?? l.title ?? idx));
+        .map((l: any, idx: number) => String(l.id ?? idx)))];
     }
-
-    let pct: number;
-    if (typeof progress === "number") {
-      pct = Math.max(0, Math.min(100, progress));
-    } else if (typeof progress_percent === "number") {
-      pct = Math.max(0, Math.min(100, progress_percent));
-    } else if (Array.isArray(lessons) && lessons.length > 0 && completedIds) {
-      pct = Math.round((completedIds.length / lessons.length) * 100);
-    } else {
-      pct = status === "completed" ? 100 : 50;
+    if (completedIds.some((id) => !validIds.has(id))) {
+      return res.status(400).json({ success: false, message: "One or more lesson IDs do not belong to this resource." });
     }
+    const pct = resourceLessons.length > 0 ? Math.round((completedIds.length / resourceLessons.length) * 100) : 0;
 
     await db.learning.updateProgress(userId, resourceId, pct, {
       completedLessonIds: completedIds,
-      quizScore: quiz_score,
     });
     await db.analytics.recordEvent(userId, pct >= 100 ? "learning_completed" : "learning_progress", "Learning", {
       resourceId,
       progress: pct,
-      quizScore: quiz_score,
+      completedLessonCount: completedIds.length,
     });
 
     res.json({
@@ -126,10 +126,30 @@ const updateProgressHandler = async (req: Request, res: Response) => {
       completed_lesson_ids: completedIds || [],
     });
   } catch (error: any) {
-    console.error("Learning progress error:", error);
+    console.error("Learning progress error", error?.name || "Error");
     res.status(500).json({ success: false, message: "Failed to update learning progress." });
   }
 };
 
 learningRouter.post("/:id/progress", authenticateToken, updateProgressHandler);
 learningRouter.put("/:id/progress", authenticateToken, updateProgressHandler);
+
+learningRouter.post("/:id/quiz", authenticateToken, validateBody(LearningQuizSubmitSchema), async (req: Request, res: Response) => {
+  try {
+    const userId = (req as AuthenticatedRequest).userId;
+    const resource = await db.learning.findById(req.params.id);
+    if (!resource) return res.status(404).json({ success: false, message: "Learning resource not found." });
+    const quiz = resource.quiz as any;
+    if (!quiz || !Array.isArray(quiz.options) || !Number.isInteger(quiz.correct_answer) || quiz.correct_answer < 0 || quiz.correct_answer >= quiz.options.length) {
+      return res.status(404).json({ success: false, message: "Assessment is unavailable for this resource." });
+    }
+    const answerIndex = req.body.answer_index as number;
+    if (answerIndex >= quiz.options.length) return res.status(400).json({ success: false, message: "Selected answer is not a valid option." });
+    const correct = answerIndex === quiz.correct_answer;
+    await db.learning.recordQuizScore(userId, resource.id, correct ? 100 : 0);
+    await db.analytics.recordEvent(userId, "learning_quiz_submitted", "Learning", { resourceId: resource.id, correct });
+    res.json({ success: true, correct, explanation: quiz.explanation || "Assessment submitted." });
+  } catch {
+    res.status(500).json({ success: false, message: "Failed to evaluate assessment." });
+  }
+});

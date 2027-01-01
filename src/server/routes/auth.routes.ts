@@ -8,7 +8,7 @@ import { SignupSchema, LoginSchema } from "../schemas";
 
 export const authRouter = Router();
 
-const REFRESH_TOKEN_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+const REFRESH_TOKEN_TTL_MS = config.JWT_REFRESH_EXPIRES_IN * 1000;
 const REFRESH_COOKIE = "careerforge_refresh";
 
 function readRefreshToken(req: Request): string | null {
@@ -18,7 +18,7 @@ function readRefreshToken(req: Request): string | null {
   return cookie ? decodeURIComponent(cookie.slice(REFRESH_COOKIE.length + 1)) : null;
 }
 
-async function issueSession(res: Response, user: { id: string; email: string }) {
+async function issueSession(res: Response, user: { id: string; email: string; sessionVersion?: number }) {
   const refreshToken = createRefreshToken();
   await db.refreshTokens.create(user.id, hashRefreshToken(refreshToken), new Date(Date.now() + REFRESH_TOKEN_TTL_MS));
   res.cookie(REFRESH_COOKIE, refreshToken, {
@@ -28,7 +28,7 @@ async function issueSession(res: Response, user: { id: string; email: string }) 
     maxAge: REFRESH_TOKEN_TTL_MS,
     path: "/api/auth",
   });
-  return createToken(user.id, user.email);
+  return createToken(user.id, user.email, user.sessionVersion ?? 0);
 }
 
 // Demo Authentication (controlled by DEMO_MODE)
@@ -205,7 +205,7 @@ authRouter.post(["/logout", "/auth/logout"], async (req: Request, res: Response)
 });
 
 authRouter.post(["/logout-all", "/auth/logout-all"], authenticateToken, async (req: Request, res: Response) => {
-  await db.refreshTokens.revokeAllForUser((req as AuthenticatedRequest).userId);
+  await db.users.revokeAllSessions((req as AuthenticatedRequest).userId);
   res.clearCookie(REFRESH_COOKIE, { path: "/api/auth" });
   res.json({ success: true, message: "All active sessions have been revoked." });
 });

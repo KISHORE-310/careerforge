@@ -33,13 +33,13 @@ coachRouter.post("/chat", aiLimiter, authenticateToken, validateBody(CareerCoach
 
     res.json({ success: true, reply });
   } catch (error: any) {
-    console.error("[Coach Route Error]:", error?.message || error);
+    console.error("[Coach Route Error]", error?.name || "Error");
     const isMissingKey = error?.message?.includes("GEMINI_API_KEY");
     res.status(500).json({
       success: false,
       message: isMissingKey
         ? "AI Career Coach requires GEMINI_API_KEY to be configured in server environment."
-        : error?.message || "Career coach service encountered an error.",
+        : "Career coach is temporarily unavailable. Please try again later.",
     });
   }
 });
@@ -63,13 +63,13 @@ coachRouter.post(
       const review = await aiService.reviewDsaCode(code, title, language);
       res.json({ success: true, ...review });
     } catch (error: any) {
-      console.error("[Coding Review Error]:", error?.message || error);
+      console.error("[Coding Review Error]", error?.name || "Error");
       const isMissingKey = error?.message?.includes("GEMINI_API_KEY");
       res.status(500).json({
         success: false,
         message: isMissingKey
           ? "AI Code Review requires GEMINI_API_KEY to be configured in server environment."
-          : error?.message || "Code review service encountered an error.",
+          : "Code review is temporarily unavailable. Please try again later.",
       });
     }
   }

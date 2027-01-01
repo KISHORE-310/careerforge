@@ -12,6 +12,8 @@ export function getGeminiClient(): GoogleGenAI {
     genAIClient = new GoogleGenAI({
       apiKey: config.GEMINI_API_KEY,
       httpOptions: {
+        timeout: 30_000,
+        retryOptions: { attempts: 1 },
         headers: {
           "User-Agent": "aistudio-build",
         },
@@ -47,7 +49,7 @@ async function callGeminiWithRetry<T>(
         err?.message?.includes("rate limit");
 
       if (!isTransient || attempt === maxRetries) {
-        console.error(`[AI Service] Non-transient or final error on attempt ${attempt}/${maxRetries}:`, err?.message || err);
+        console.error(`[AI Service] Request failed on attempt ${attempt}/${maxRetries}.`, err?.name || "Error", err?.status || err?.code || "");
         throw err;
       }
 
@@ -76,7 +78,7 @@ function parseJsonFromResponse(rawText: string | undefined): any {
   try {
     return JSON.parse(cleaned);
   } catch (err: any) {
-    console.error("[AI Service] JSON parsing failed for response:", rawText.slice(0, 300));
+        console.error("[AI Service] JSON parsing failed for provider response.");
     throw new Error(`Failed to parse structured JSON from AI output: ${err.message}`);
   }
 }

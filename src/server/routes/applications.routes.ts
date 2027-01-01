@@ -38,6 +38,7 @@ applicationsRouter.get("/", authenticateToken, async (req: Request, res: Respons
       match_score: calculateApplicationMatchScore(a.job, userSkillNames),
       notes: a.notes || "",
       next_step: a.nextStep || "",
+      status_history: (a.statusHistory || []).map((entry: any) => ({ status: entry.status, changed_at: entry.createdAt.toISOString() })),
     }));
 
     res.json({ success: true, count: formatted.length, applications: formatted });
@@ -102,6 +103,7 @@ applicationsRouter.post(
           match_score: calculateApplicationMatchScore(linkedJob, userSkillNames),
           notes: newApp.notes,
           next_step: newApp.nextStep,
+          status_history: (newApp.statusHistory || []).map((entry: any) => ({ status: entry.status, changed_at: entry.createdAt.toISOString() })),
         },
       });
     } catch (error: any) {
@@ -157,6 +159,7 @@ applicationsRouter.put(
           match_score: calculateApplicationMatchScore(updated.job, userSkillNames),
           notes: updated.notes,
           next_step: updated.nextStep,
+          status_history: (updated.statusHistory || []).map((entry: any) => ({ status: entry.status, changed_at: entry.createdAt.toISOString() })),
         },
       });
     } catch (error: any) {
@@ -169,7 +172,8 @@ applicationsRouter.put(
 applicationsRouter.delete("/:id", authenticateToken, async (req: Request, res: Response) => {
   try {
     const userId = (req as AuthenticatedRequest).userId;
-    await db.applications.delete(req.params.id, userId);
+    const deleted = await db.applications.delete(req.params.id, userId);
+    if (deleted.count === 0) return res.status(404).json({ success: false, message: "Application not found or unauthorized." });
     res.json({ success: true, message: "Application deleted successfully." });
   } catch (error: any) {
     res.status(500).json({ success: false, message: "Failed to delete application." });
@@ -200,13 +204,13 @@ applicationsRouter.post(
 
       res.json({ success: true, ...result });
     } catch (error: any) {
-      console.error("[Application Document AI Error]:", error?.message || error);
+      console.error("[Application Document AI Error]", error?.name || "Error");
       const isMissingKey = error?.message?.includes("GEMINI_API_KEY");
       res.status(500).json({
         success: false,
         message: isMissingKey
           ? "Document AI Generator requires GEMINI_API_KEY to be configured in server environment."
-          : error?.message || "AI generation encountered an error.",
+          : "AI document generation failed. Please try again later.",
       });
     }
   }

@@ -180,13 +180,13 @@ dsaRouter.post(
         feedback: review.feedback,
       });
     } catch (error: any) {
-      console.error("[DSA Code Review Error]:", error?.message || error);
+      console.error("[DSA Code Review Error]", error?.name || "Error");
       const isMissingKey = error?.message?.includes("GEMINI_API_KEY");
       res.status(500).json({
         success: false,
         message: isMissingKey
           ? "DSA AI Code Review requires GEMINI_API_KEY to be configured in server environment."
-          : error?.message || "Failed to evaluate code submission.",
+          : "Code review failed. Please try again later.",
       });
     }
   }

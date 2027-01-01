@@ -176,7 +176,7 @@ profileRouter.get("/export", authenticateToken, async (req: Request, res: Respon
       export: exportData,
     });
   } catch (error: any) {
-    console.error("[Data Export Error]:", error);
+    console.error("[Data Export Error]", error?.name || "Error");
     res.status(500).json({ success: false, message: "Failed to generate user data export." });
   }
 });
@@ -188,7 +188,7 @@ profileRouter.delete("/account", authenticateToken, async (req: Request, res: Re
     await db.users.deleteAccount(userId);
     res.json({ success: true, message: "Your account and all associated data have been permanently deleted." });
   } catch (error: any) {
-    console.error("[Account Deletion Error]:", error);
+    console.error("[Account Deletion Error]", error?.name || "Error");
     res.status(500).json({ success: false, message: "Failed to delete account." });
   }
 });

@@ -123,13 +123,13 @@ resumeRouter.post(
 
       res.json({ success: true, ...result });
     } catch (error: any) {
-      console.error("[Resume AI Rewrite Error]:", error?.message || error);
+      console.error("[Resume AI Rewrite Error]", error?.name || "Error");
       const isMissingKey = error?.message?.includes("GEMINI_API_KEY");
       res.status(500).json({
         success: false,
         message: isMissingKey
           ? "Resume AI Rewrite requires GEMINI_API_KEY to be configured in server environment."
-          : error?.message || "AI rewriting service encountered an error.",
+          : "Resume rewriting is temporarily unavailable. Please try again later.",
       });
     }
   }
@@ -227,10 +227,10 @@ resumeRouter.post(
         target_role: targetRole,
       });
     } catch (error: any) {
-      console.error("[Resume Upload Error]:", error?.message || error);
+      console.error("[Resume Upload Error]", error?.name || "Error");
       res.status(500).json({
         success: false,
-        message: error?.message || "Resume processing failed.",
+        message: "Resume processing failed. Please check the file and try again.",
       });
     }
   }

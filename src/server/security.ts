@@ -226,7 +226,7 @@ export function sanitizeAiInput(text: string, maxLength = 6000): string {
 
 export function globalErrorHandler(err: any, req: Request, res: Response, _next: NextFunction) {
   const requestId = (req as Request & { requestId?: string }).requestId;
-  console.error(JSON.stringify({ level: "error", event: "unhandled_error", requestId, method: req.method, path: req.path, message: err?.message || "Unknown error" }));
+  console.error(JSON.stringify({ level: "error", event: "unhandled_error", requestId, method: req.method, path: req.path, errorName: err?.name || "Error", statusCode: err?.statusCode || err?.status || 500 }));
 
   // Avoid leaking internal details, database credentials, or secret keys in response
   const statusCode = err.statusCode || err.status || 500;

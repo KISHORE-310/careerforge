@@ -355,6 +355,15 @@ export async function updateLearningProgress(id, payload) {
   return await handleResponse(response);
 }
 
+export async function submitLearningQuiz(id, answerIndex) {
+  const response = await fetch(`${API_URL}/api/learning/${id}/quiz`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", ...getAuthHeaders() },
+    body: JSON.stringify({ answer_index: answerIndex }),
+  });
+  return await handleResponse(response);
+}
+
 // -----------------------------
 // Interview Lab & Coding
 // -----------------------------

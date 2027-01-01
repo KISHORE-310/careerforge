@@ -256,6 +256,10 @@ export const SettingsUpdateSchema = z.object({
   weekly_digest: z.boolean().optional(),
 });
 
+export const LearningQuizSubmitSchema = z.object({
+  answer_index: z.number().int().min(0).max(100),
+});
+
 export const RoadmapMilestoneUpdateSchema = z.object({
   status: z.string().trim().max(50).optional(),
 });

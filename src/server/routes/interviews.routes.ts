@@ -157,13 +157,13 @@ const handleInterviewMessageHandler = async (req: Request, res: Response) => {
       suggested_topics: aiResponse.suggested_topics || [],
     });
   } catch (error: any) {
-    console.error("[Interview Message Error]:", error?.message || error);
+    console.error("[Interview Message Error]", error?.name || "Error");
     const isMissingKey = error?.message?.includes("GEMINI_API_KEY");
     res.status(500).json({
       success: false,
       message: isMissingKey
         ? "AI Interview Simulator requires GEMINI_API_KEY to be configured in server environment."
-        : error?.message || "Failed to generate interviewer reply.",
+        : "The interviewer is temporarily unavailable. Please try again later.",
     });
   }
 };
@@ -233,13 +233,13 @@ const evaluateInterviewHandler = async (req: Request, res: Response) => {
       evaluation,
     });
   } catch (error: any) {
-    console.error("[Interview Evaluation Error]:", error?.message || error);
+    console.error("[Interview Evaluation Error]", error?.name || "Error");
     const isMissingKey = error?.message?.includes("GEMINI_API_KEY");
     res.status(500).json({
       success: false,
       message: isMissingKey
         ? "AI Interview Evaluation requires GEMINI_API_KEY to be configured in server environment."
-        : error?.message || "Failed to evaluate interview.",
+        : "Interview evaluation failed. Please try again later.",
     });
   }
 };

@@ -36,7 +36,7 @@ settingsRouter.get("/export", authenticateToken, async (req: Request, res: Respo
     where: { id: userId },
     include: {
       profile: true, settings: true, resume: { include: { versions: { orderBy: { createdAt: "desc" } } } },
-      skills: true, applications: true, interviews: { include: { messages: true, evaluation: true } },
+      skills: true, applications: { include: { statusHistory: { orderBy: { createdAt: "asc" } } } }, interviews: { include: { messages: true, evaluation: true } },
       learningProgress: true, dsaProgress: true, notifications: true, roadmap: { include: { milestones: true } },
     },
   });

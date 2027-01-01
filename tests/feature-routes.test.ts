@@ -25,11 +25,16 @@ const mocks = vi.hoisted(() => ({
   interviewsFindById: vi.fn(),
   interviewsAddMessage: vi.fn(),
   interviewsSaveEvaluation: vi.fn(),
+  learningFindById: vi.fn(),
+  learningListResources: vi.fn(),
+  learningGetUserProgress: vi.fn(),
+  learningUpdateProgress: vi.fn(),
+  learningRecordQuizScore: vi.fn(),
 }));
 
 vi.mock("../src/db/repositories", () => ({
   db: {
-    users: { findById: mocks.usersFindById },
+    users: { findById: mocks.usersFindById, revokeAllSessions: vi.fn() },
     applications: {
       listByUser: mocks.applicationsListByUser,
       create: mocks.applicationsCreate,
@@ -51,6 +56,13 @@ vi.mock("../src/db/repositories", () => ({
       findById: mocks.interviewsFindById,
       addMessage: mocks.interviewsAddMessage,
       saveEvaluation: mocks.interviewsSaveEvaluation,
+    },
+    learning: {
+      findById: mocks.learningFindById,
+      listResources: mocks.learningListResources,
+      getUserProgress: mocks.learningGetUserProgress,
+      updateProgress: mocks.learningUpdateProgress,
+      recordQuizScore: mocks.learningRecordQuizScore,
     },
   },
 }));
@@ -95,9 +107,9 @@ import { app } from "../server";
 import { config } from "../src/server/config";
 import { isAllowedOrigin } from "../src/server/security";
 
-const AUTH_USER = { id: "user-1", email: "user@example.com", name: "Test User", profile: null };
+const AUTH_USER = { id: "user-1", email: "user@example.com", name: "Test User", sessionVersion: 0, profile: null };
 function authToken() {
-  return jwt.sign({ sub: AUTH_USER.id, email: AUTH_USER.email }, config.JWT_SECRET);
+  return jwt.sign({ sub: AUTH_USER.id, email: AUTH_USER.email, sessionVersion: AUTH_USER.sessionVersion }, config.JWT_SECRET);
 }
 function authed() {
   const token = authToken();
@@ -114,6 +126,36 @@ beforeEach(() => {
   vi.clearAllMocks();
   mocks.usersFindById.mockResolvedValue(AUTH_USER);
   mocks.skillsListByUser.mockResolvedValue([{ name: "React" }, { name: "Node" }]);
+  mocks.applicationsDelete.mockResolvedValue({ count: 1 });
+});
+
+describe("learning API", () => {
+  it("does not expose quiz answer keys", async () => {
+    mocks.learningListResources.mockResolvedValue([{ id: "course-1", title: "Course", skill: "Systems", lessons: [{ id: "l1", title: "Lesson" }], quiz: { question: "Q", options: ["A", "B"], correct_answer: 1, explanation: "B is right" } }]);
+    mocks.learningGetUserProgress.mockResolvedValue([]);
+    const response = await authed().get("/api/learning");
+    expect(response.status).toBe(200);
+    expect(response.body.resources[0].quiz.correct_answer).toBeUndefined();
+    expect(response.body.resources[0].quiz.options).toEqual(["A", "B"]);
+  });
+
+  it("derives progress from valid lesson IDs and rejects fabricated IDs", async () => {
+    mocks.learningFindById.mockResolvedValue({ id: "course-1", lessons: [{ id: "l1" }, { id: "l2" }] });
+    const saved = await authed().put("/api/learning/course-1/progress").send({ progress: 100, completed_lesson_ids: ["l1"] });
+    expect(saved.status).toBe(200);
+    expect(saved.body.progress).toBe(50);
+    expect(mocks.learningUpdateProgress).toHaveBeenCalledWith("user-1", "course-1", 50, { completedLessonIds: ["l1"] });
+    const invalid = await authed().put("/api/learning/course-1/progress").send({ completed_lesson_ids: ["made-up"] });
+    expect(invalid.status).toBe(400);
+  });
+
+  it("grades assessments on the server and persists the score", async () => {
+    mocks.learningFindById.mockResolvedValue({ id: "course-1", quiz: { question: "Q", options: ["A", "B"], correct_answer: 1, explanation: "B is right" } });
+    const response = await authed().post("/api/learning/course-1/quiz").send({ answer_index: 1 });
+    expect(response.status).toBe(200);
+    expect(response.body.correct).toBe(true);
+    expect(mocks.learningRecordQuizScore).toHaveBeenCalledWith("user-1", "course-1", 100);
+  });
 });
 
 // ==================================================================
@@ -139,6 +181,10 @@ describe("applications API", () => {
         job: { skillsRequired: ["react", "typescript", "kubernetes"] },
         notes: "n",
         nextStep: "follow up",
+        statusHistory: [
+          { status: "applied", createdAt: new Date("2026-09-01T00:00:00Z") },
+          { status: "interview", createdAt: new Date("2026-09-02T00:00:00Z") },
+        ],
       },
     ]);
 
@@ -149,6 +195,7 @@ describe("applications API", () => {
     // 1 of 3 skills matched -> 33% -> clamped to the 40 floor.
     expect(res.body.applications[0].match_score).toBe(40);
     expect(res.body.applications[0].applied_date).toBe("2026-09-01");
+    expect(res.body.applications[0].status_history).toHaveLength(2);
   });
 
   it("creates an application and records notification + analytics", async () => {
@@ -209,6 +256,12 @@ describe("applications API", () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
     expect(mocks.applicationsDelete).toHaveBeenCalledWith("app-1", "user-1");
+  });
+
+  it("returns 404 when deleting an application the user does not own", async () => {
+    mocks.applicationsDelete.mockResolvedValue({ count: 0 });
+    const res = await authed().delete("/api/applications/other-user-app");
+    expect(res.status).toBe(404);
   });
 });
 

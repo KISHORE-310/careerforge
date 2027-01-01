@@ -1,9 +1,14 @@
 node_modules
 dist
 .data
+.freebuff
+.venv
 .git
 .env
 *.env
 backend
 frontend
 coverage
+design-system-source
+tests
+docs

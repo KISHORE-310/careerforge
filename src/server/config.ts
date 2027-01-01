@@ -1,4 +1,5 @@
 import dotenv from "dotenv";
+import { randomBytes } from "crypto";
 
 dotenv.config();
 
@@ -8,6 +9,8 @@ export interface ServerConfig {
   NODE_ENV: string;
   DATABASE_URL: string;
   JWT_SECRET: string;
+  JWT_ACCESS_EXPIRES_IN: number;
+  JWT_REFRESH_EXPIRES_IN: number;
   GEMINI_API_KEY: string | null;
   GEMINI_MODEL: string;
   FRONTEND_URL: string | null;
@@ -25,10 +28,23 @@ function validateAndLoadConfig(): ServerConfig {
     if (isProduction) {
       throw new Error("FATAL: JWT_SECRET environment variable must be set in production.");
     } else {
-      console.warn("⚠️ Warning: JWT_SECRET not provided in environment. Using development secret.");
-      jwtSecret = "careerforge_dev_jwt_secret_must_be_overridden_in_production_2026";
+      jwtSecret = randomBytes(48).toString("base64url");
+      console.warn("JWT_SECRET is not configured. Using an ephemeral local-only key; sessions will end when this process restarts.");
     }
   }
+  if (isProduction && Buffer.byteLength(jwtSecret, "utf8") < 32) {
+    throw new Error("FATAL: JWT_SECRET must contain at least 32 bytes in production.");
+  }
+
+  const parseTtl = (name: string, fallback: number, min: number, max: number) => {
+    const raw = process.env[name];
+    if (!raw) return fallback;
+    const value = Number(raw);
+    if (!Number.isSafeInteger(value) || value < min || value > max) {
+      throw new Error(`FATAL: ${name} must be an integer between ${min} and ${max} seconds.`);
+    }
+    return value;
+  };
 
   // Validate Database URL.
   // prisma/schema.prisma declares `provider = "postgresql"`, so DATABASE_URL is
@@ -64,6 +80,8 @@ function validateAndLoadConfig(): ServerConfig {
     NODE_ENV: nodeEnv,
     DATABASE_URL: dbUrl,
     JWT_SECRET: jwtSecret,
+    JWT_ACCESS_EXPIRES_IN: parseTtl("JWT_ACCESS_EXPIRES_IN", 900, 300, 3600),
+    JWT_REFRESH_EXPIRES_IN: parseTtl("JWT_REFRESH_EXPIRES_IN", 2_592_000, 86_400, 7_776_000),
     GEMINI_API_KEY: process.env.GEMINI_API_KEY || null,
     GEMINI_MODEL: process.env.GEMINI_MODEL || "gemini-2.5-flash",
     FRONTEND_URL: process.env.FRONTEND_URL || null,
