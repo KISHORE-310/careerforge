@@ -3,7 +3,9 @@ import { config } from "../config";
 
 const REMOTIVE_URL = "https://remotive.com/api/remote-jobs?category=software-dev";
 const STALE_AFTER_MS = 8 * 24 * 60 * 60 * 1000;
-const JOOBLE_URL = "https://jooble.org/api";
+// Jooble API credentials are country-specific. This integration searches India,
+// so it must use the India regional endpoint (`in.jooble.org`).
+const JOOBLE_URL = "https://in.jooble.org/api";
 
 type RemotiveJob = {
   id?: number | string;
@@ -104,11 +106,11 @@ export function normalizeJoobleJob(job: JoobleJob) {
 }
 
 /** Imports current India tech listings using the configured Jooble publisher account. */
-export async function syncJoobleIndiaJobs(fetchImpl: typeof fetch = fetch) {
-  if (!config.JOOBLE_API_KEY) {
+export async function syncJoobleIndiaJobs(fetchImpl: typeof fetch = fetch, apiKey: string | null = config.JOOBLE_API_KEY) {
+  if (!apiKey) {
     throw new Error("Jooble is not configured. Set JOOBLE_API_KEY in .env.");
   }
-  const url = `${JOOBLE_URL}/${encodeURIComponent(config.JOOBLE_API_KEY)}`;
+  const url = `${JOOBLE_URL}/${encodeURIComponent(apiKey)}`;
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), 15_000);
   try {

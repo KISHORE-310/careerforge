@@ -95,7 +95,7 @@ careerforge/
 │   ├── components/           # UI components, error boundaries, and Recharts charts
 │   ├── hooks/                # Custom hooks (DSA progress, auth state)
 │   └── services/api.js       # Client API client with auth handling
-├── tests/                    # Automated test suites (53 tests)
+├── tests/                    # Automated test suites (54 tests)
 │   ├── auth-api.test.ts      # Session validation, demo token rejection tests
 │   ├── feature-routes.test.ts# Applications, DSA, Coach, Interviews API tests
 │   ├── resume-score.test.ts  # ATS scoring rubric validation
@@ -178,7 +178,7 @@ Open [http://localhost:3000](http://localhost:3000) in your browser.
 The repository contains unit and API route tests. These do not replace browser end-to-end, accessibility, live-provider, or production database tests.
 
 ```bash
-# Run the complete test suite (53 tests, 6 test suites)
+# Run the complete test suite (54 tests, 6 test suites)
 npm test
 
 # Run tests in watch mode during development
