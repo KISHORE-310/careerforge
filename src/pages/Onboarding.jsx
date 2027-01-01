@@ -105,7 +105,7 @@ function Onboarding() {
   };
 
   return (
-    <div className="min-h-screen bg-[#090909] text-stone-100 flex flex-col justify-between p-4 sm:p-8">
+    <div className="min-h-dvh bg-[#090909] text-stone-100 flex flex-col p-4 sm:p-8">
       {/* Top Brand */}
       <div className="max-w-3xl w-full mx-auto flex items-center justify-between">
         <div className="flex items-center gap-2">
@@ -123,7 +123,7 @@ function Onboarding() {
       </div>
 
       {/* Progress Bar */}
-      <div className="max-w-3xl w-full mx-auto my-6 bg-stone-900 rounded-full h-1.5 overflow-hidden">
+      <div className="max-w-3xl w-full mx-auto my-4 sm:my-6 bg-stone-900 rounded-full h-1.5 overflow-hidden">
         <div
           className="bg-gradient-to-r from-[#d4af37] to-[#f5d77f] h-full transition-all duration-300"
           style={{ width: `${(step / 4) * 100}%` }}
@@ -131,7 +131,7 @@ function Onboarding() {
       </div>
 
       {/* Center Step Container */}
-      <div className="max-w-2xl w-full mx-auto apple-liquid-glass rounded-2xl p-6 sm:p-10 shadow-2xl my-auto">
+      <div className="max-w-2xl w-full mx-auto apple-liquid-glass rounded-2xl p-5 sm:p-8 lg:p-10 shadow-2xl">
         {step === 1 && (
           <div className="space-y-6">
             <div>
@@ -142,7 +142,7 @@ function Onboarding() {
                 What is your primary career target?
               </h2>
               <p className="text-xs text-stone-400 mt-1">
-                CareerForge AI customizes ATS analyzers, interview rubrics, and roadmaps based on your target role.
+                Your target role helps organize recommendations and practice content around your goals.
               </p>
             </div>
 
@@ -153,6 +153,7 @@ function Onboarding() {
                   <button
                     key={role}
                     type="button"
+                    aria-pressed={formData.target_role === role}
                     onClick={() => setFormData({ ...formData, target_role: role })}
                     className={`p-3 rounded-xl border text-left text-xs transition flex items-center justify-between ${
                       formData.target_role === role
@@ -190,7 +191,7 @@ function Onboarding() {
                 Experience Level & Compensation
               </h2>
               <p className="text-xs text-stone-400 mt-1">
-                Used to calibrate interview difficulty and market salary benchmarking percentiles.
+                Used as profile context for recommendations. CareerForge does not currently provide licensed salary benchmarks.
               </p>
             </div>
 
@@ -201,6 +202,7 @@ function Onboarding() {
                   <button
                     key={lvl}
                     type="button"
+                    aria-pressed={formData.experience_level === lvl}
                     onClick={() => setFormData({ ...formData, experience_level: lvl })}
                     className={`p-3 rounded-xl border text-center text-xs transition ${
                       formData.experience_level === lvl
@@ -260,6 +262,7 @@ function Onboarding() {
                   <button
                     key={skill}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => toggleSkill(skill)}
                     className={`px-3 py-1.5 rounded-lg text-xs font-medium border transition ${
                       isSelected
@@ -298,7 +301,7 @@ function Onboarding() {
               <p className="text-xs text-stone-300 font-medium">
                 {formData.resumeFile ? formData.resumeFile.name : "Drag & drop your PDF resume here"}
               </p>
-              <p className="text-[11px] text-stone-500 mt-1">or click to browse local files (PDF up to 10MB)</p>
+              <p className="text-[11px] text-stone-500 mt-1">PDF only, up to 5 MB</p>
               <input
                 type="file"
                 accept="application/pdf"
@@ -337,7 +340,7 @@ function Onboarding() {
             <div className="p-3.5 rounded-xl bg-[#d4af37]/10 border border-[#d4af37]/30 flex items-center gap-3">
               <BrainCircuit size={20} className="text-[#d4af37] shrink-0" />
               <div className="text-xs">
-                <span className="font-semibold text-[#f5d77f]">AI Synthesis Ready:</span> We will generate your baseline ATS match score, 90-day learning roadmap, and tailored job recommendations immediately upon completion.
+                <span className="font-semibold text-[#f5d77f]">Your workspace is ready:</span> Onboarding saves your profile and selected skills. Resume analysis and job matches are available in their respective sections; availability depends on configured data and providers.
               </div>
             </div>
           </div>

@@ -104,14 +104,14 @@ function Jobs() {
           <div>
             <div className="flex items-center gap-2 mb-1">
               <span className="text-[10px] font-mono uppercase tracking-widest px-2 py-0.5 rounded bg-[#d4af37]/20 text-[#f5d77f] font-semibold border border-[#d4af37]/30">
-                AI Job Intelligence
+                Job listings
               </span>
             </div>
             <h1 className="text-2xl font-serif-header text-white">
               Jobs & Match Intelligence
             </h1>
             <p className="text-xs text-stone-400 font-light mt-0.5">
-              Verified tech positions indexed and evaluated against your exact skill profile and resume.
+              Listings may come from the configured catalog or job provider. Match scores are estimates based on the available profile and listing details.
             </p>
           </div>
 

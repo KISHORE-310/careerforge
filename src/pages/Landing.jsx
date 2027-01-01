@@ -1,19 +1,5 @@
 import { Link } from "react-router-dom";
-import {
-  ShieldCheck,
-  Sparkles,
-  ArrowRight,
-  Briefcase,
-  FileText,
-  Mic,
-  Cpu,
-  TrendingUp,
-  Award,
-  CheckCircle2,
-  Lock,
-  ChevronRight,
-  Star,
-} from "lucide-react";
+import { ShieldCheck, Sparkles, ArrowRight, Briefcase, FileText, Mic } from "lucide-react";
 
 function Landing() {
   return (
@@ -66,7 +52,7 @@ function Landing() {
         </h1>
 
         <p className="mt-6 text-sm sm:text-base text-stone-300 max-w-2xl font-light leading-relaxed">
-          From live ATS resume optimization and real-time System Design mock loops to market compensation benchmarking and structured 90-day learning roadmaps.
+          Organize your job search, review your resume, practice interviews, and build a learning plan around your career goals.
         </p>
 
         {/* CTA Group */}
@@ -78,23 +64,23 @@ function Landing() {
             Start Free Synthesis
             <ArrowRight size={16} />
           </Link>
-          <Link
-            to="/dashboard"
+          <a
+            href="#features"
             className="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-stone-900 border border-stone-800 text-stone-200 text-sm font-medium hover:border-[#d4af37]/40 hover:text-white transition flex items-center justify-center"
           >
-            View Live Command Center
-          </Link>
+            Explore features
+          </a>
         </div>
 
         {/* 3 Core Capability Blocks */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-16 text-left w-full">
+        <div id="features" className="grid grid-cols-1 md:grid-cols-3 gap-5 mt-16 text-left w-full scroll-mt-24">
           <div className="apple-liquid-glass rounded-2xl p-6 border border-[#d4af37]/25 shadow-xl space-y-3">
             <div className="w-10 h-10 rounded-xl bg-stone-900 border border-stone-800 flex items-center justify-center text-[#d4af37]">
               <FileText size={20} />
             </div>
             <h3 className="text-sm font-semibold text-white">ATS Resume Studio & Rewriter</h3>
             <p className="text-xs text-stone-400 font-light leading-relaxed">
-              Real metric-driven bullet rewriter that converts vague claims into quantified accomplishments like <em className="text-stone-300">"Reduced p99 latency by 45%"</em>.
+              Review resume content, inspect a structured score, and edit suggested improvements before you use them.
             </p>
           </div>
 
@@ -114,7 +100,7 @@ function Landing() {
             </div>
             <h3 className="text-sm font-semibold text-white">Role Match & Application Kanban</h3>
             <p className="text-xs text-stone-400 font-light leading-relaxed">
-              AI-driven job match engine evaluating stack compatibility, salary bands, and recruiter outreach generator.
+              Browse available listings, compare profile and skill overlap, and track your application status.
             </p>
           </div>
         </div>
@@ -122,7 +108,7 @@ function Landing() {
 
       {/* Footer */}
       <footer className="border-t border-stone-900 py-6 text-center text-xs text-stone-500 font-light">
-        <p>CareerForge AI • Obsidian Gold Architecture • Production Build</p>
+        <p>CareerForge AI • Career planning and job search workspace</p>
       </footer>
     </div>
   );

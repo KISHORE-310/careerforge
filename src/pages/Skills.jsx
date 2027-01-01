@@ -110,7 +110,7 @@ function Skills() {
               Skill Graph & Gap Intelligence
             </h1>
             <p className="text-xs text-stone-400 font-light mt-0.5">
-              Live proficiency vectors benchmarked against top-tier market percentiles and compensation premiums.
+              Review the skills saved to your profile and see areas you may want to develop. Scores are product estimates, not labor-market benchmarks.
             </p>
           </div>
         </div>
@@ -119,7 +119,7 @@ function Skills() {
         <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           <div className="md:col-span-1 gold-card rounded-2xl p-5 flex flex-col justify-between">
             <h3 className="text-xs font-mono uppercase tracking-wider text-stone-400">
-              Proficiency Benchmark
+              Profile Skill Overview
             </h3>
             <div className="my-auto py-2">
               <CompetencyRadarChart skills={skills} />

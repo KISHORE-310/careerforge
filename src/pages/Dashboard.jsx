@@ -205,7 +205,7 @@ function Dashboard() {
     if (dsaSolved < 5) {
       return `Strengthen your algorithmic problem-solving in DSA Lab. Solving 5+ core patterns will significantly raise your technical screen readiness.`;
     }
-    return `Your readiness velocity is on track. Keep your 365-day practice consistency high and continue applying to verified high-match roles.`;
+    return `Your readiness estimate is based on the profile and activity currently saved. Keep practicing and review available listings for roles that fit your goals.`;
   }, [interviewApps, resumeScore, analytics]);
 
   return (
@@ -273,7 +273,7 @@ function Dashboard() {
               <div className="space-y-1">
                 <p className="text-xs font-semibold text-white">Career Readiness</p>
                 <p className="text-[11px] text-[#f5d77f] flex items-center gap-1 font-mono">
-                  <Sparkles size={11} /> Real-time Calibrated
+                  <Sparkles size={11} /> Profile-based estimate
                 </p>
                 <Link
                   to="/progress"
@@ -501,7 +501,7 @@ function Dashboard() {
         <ActivityHeatmap
           activityCalendar={analytics?.activity_calendar}
           title="Candidate Execution & Activity Heatmap"
-          subtitle="Real-time 365-day consistency index across LeetCode DSA, System Design mocks, and ATS iterations."
+          subtitle="Saved activity across DSA practice, interview sessions, and resume work."
         />
 
         {/* Recommended High-Match Jobs */}
@@ -512,7 +512,7 @@ function Dashboard() {
                 <Sparkles size={16} className="text-[#d4af37]" />
                 Top Recommended Openings
               </h3>
-              <p className="text-xs text-stone-400 font-light">Verified jobs matching 80%+ of your profile</p>
+              <p className="text-xs text-stone-400 font-light">Listings with an estimated profile match of 80% or higher</p>
             </div>
             <Link to="/jobs" className="text-xs text-[#d4af37] hover:underline flex items-center gap-1">
               Explore All Jobs <ChevronRight size={13} />

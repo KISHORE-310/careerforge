@@ -79,7 +79,7 @@ function Progress() {
                 <span className="text-sm text-stone-500 font-normal">/100</span>
               </h3>
               <p className="text-xs text-emerald-400 mt-1 flex items-center gap-1 font-mono">
-                <ArrowUpRight size={13} /> Real-time Calibrated
+                <ArrowUpRight size={13} /> Profile-based estimate
               </p>
             </div>
             <div className="w-12 h-12 rounded-2xl bg-black/60 border border-[#d4af37]/40 flex items-center justify-center text-[#f5d77f]">

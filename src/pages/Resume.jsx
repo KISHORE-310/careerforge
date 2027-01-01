@@ -162,7 +162,7 @@ function Resume() {
               AI Resume Studio
             </h1>
             <p className="text-xs text-stone-400 font-light mt-0.5">
-              Live ATS scoring, metric-driven bullet optimization, and instant keyword alignment.
+              Review a structured resume score, keyword coverage, and editable suggestions.
             </p>
           </div>
 
